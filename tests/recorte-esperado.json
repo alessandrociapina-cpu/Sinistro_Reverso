@@ -1,0 +1,78 @@
+{
+  "servicos": [
+    {
+      "ITEM": 900000001,
+      "DESCRIÇÃO": "REPARO DE REDE DE ÁGUA FICTÍCIO DN 50 (A)",
+      "DATA I0": "jan/30",
+      "UNID": "M",
+      "PREÇO": "11,10"
+    },
+    {
+      "ITEM": 900000005,
+      "DESCRIÇÃO": "SONDAGEM EM LEITO (VALA SECA) C/ LPB DO LEITO (A) - ÁGUA FICTÍCIA",
+      "DATA I0": "jan/30",
+      "UNID": "un",
+      "PREÇO": "33,33"
+    },
+    {
+      "ITEM": 900000007,
+      "DESCRIÇÃO": "ATERRO DE VALA FICTÍCIO",
+      "DATA I0": "jan/30",
+      "UNID": "M3",
+      "PREÇO": "44,00"
+    },
+    {
+      "ITEM": 900000008,
+      "DESCRIÇÃO": "ASSENTAMENTO DE TUBO 1.1/2\" ; ESGOTO FICTÍCIO",
+      "DATA I0": "jan/30",
+      "UNID": "M",
+      "PREÇO": "1.234,50"
+    },
+    {
+      "ITEM": 900000010,
+      "DESCRIÇÃO": "ESCAVAÇÃO DE VALA FICTÍCIA",
+      "DATA I0": "jan/30",
+      "UNID": "M3",
+      "PREÇO": "2.345.678,90"
+    },
+    {
+      "ITEM": 900000011,
+      "DESCRIÇÃO": "LASTRO DE BRITA FICTÍCIO (A)",
+      "DATA I0": "jan/30",
+      "UNID": "M3",
+      "PREÇO": "66,06"
+    }
+  ],
+  "materiais": [
+    {
+      "Código": "HM90001",
+      "Descrição": "TUBO PVC FICTÍCIO DN=50 MM",
+      "Unid. Med.": "m",
+      "Preço": "12,30"
+    },
+    {
+      "Código": "HM90002",
+      "Descrição": "CURVA 90° FICTÍCIA D=2\"",
+      "Unid. Med.": "un",
+      "Preço": "45,00"
+    },
+    {
+      "Código": "CV90001",
+      "Descrição": "TUBO DE CONCRETO FICTÍCIO DN=300 MM",
+      "Unid. Med.": "m",
+      "Preço": "210,50"
+    },
+    {
+      "Código": "CV90003",
+      "Descrição": "TAMPÃO FICTÍCIO PARA POÇO DE VISITA",
+      "Unid. Med.": "un",
+      "Preço": "1.500,00"
+    },
+    {
+      "Código": "HM90004",
+      "Descrição": "VÁLVULA DE GAVETA FICTÍCIA DN=100 MM",
+      "Unid. Med.": "un",
+      "Preço": "789,01"
+    }
+  ]
+}

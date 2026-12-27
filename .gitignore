@@ -1,0 +1,11 @@
+node_modules/
+test-results/
+playwright-report/
+package-lock.json
+
+# A base aberta nunca entra no repositorio
+servicos.js
+materiais.js
+*.csv
+*.xls
+*.xlsx

@@ -1,0 +1,15 @@
+{
+  "name": "sinistro-reverso",
+  "version": "7.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "npm run verificar:sigilo && npm run test:browser",
+    "verificar:sigilo": "node scripts/verificar-sigilo.mjs",
+    "test:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "http-server": "^14.1.1"
+  }
+}

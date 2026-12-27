@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planilha Orçamentária Sabesp</title>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#12D0FF">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="action-menu no-print">
+        <button id="btn-salvar-proj" class="btn btn-salvar" onclick="salvarProjeto()">&#x1F4BE; Salvar Projeto</button>
+        <button id="btn-carregar-proj" class="btn btn-carregar" onclick="document.getElementById('input-arquivo').click()">&#x1F4C2; Carregar Projeto</button>
+        <button id="btn-imprimir-proj" class="btn" onclick="imprimirProjeto()">&#x1F5A8;&#xFE0F; Imprimir / PDF</button>
+        <input type="file" id="input-arquivo" class="hidden" accept=".json" onchange="carregarProjeto(event)">
+    </div>
+    <div class="nota-impressao no-print">
+        A numeração das páginas já é impressa pelo aplicativo. Na janela de impressão, a opção
+        "Cabeçalhos e rodapés" pode ficar desmarcada: ela só acrescenta a data e o título no topo.
+    </div>
+    <div class="db-info no-print">
+        <span class="db-info-destaque">* Utilizando banco de preços de serviços e materiais da Sabesp SPO atualizado para <span class="db-info-referencia"></span>.</span>
+        <div class="aviso-precos" data-situacao="abrindo">
+            <span class="aviso-precos-texto" role="status"></span>
+            <button type="button" class="btn btn-digitar-senha" onclick="pedirSenha()" hidden>&#x1F512; Digitar senha</button>
+            <button type="button" class="btn btn-esquecer-senha" onclick="esquecerSenha()" hidden>Esquecer a senha neste aparelho</button>
+        </div>
+        <div class="db-info-escopo">
+            Base restrita ao escopo dos laudos: serviços de reparo, assentamento, vala, pavimento,
+            equipe e sondagem, apenas <strong>classe A</strong>; materiais hidráulicos (tubos, peças,
+            válvulas, conexões, poços e tampões). Não contém elétrica, equipamentos nem classes B/C.
+            Se o item necessário não aparecer na busca, consulte a tabela SPO completa — não substitua
+            por item aproximado.
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="content-wrapper">
+
+            <div class="version-wrapper no-print">
+                <div class="version-badge">v7.0 ℹ️</div>
+                <div class="changelog-box">
+                    <h4>Últimas Atualizações</h4>
+                    <ul>
+                        <li data-version="7.0.0"><strong>v7.0:</strong> Os preços de serviços e materiais passam a abrir com a senha da equipe, digitada uma vez por aparelho. O cálculo de água, o laudo e a impressão continuam sem senha.</li>
+                        <li data-version="6.3.1"><strong>v6.3.1:</strong> Orientação na interface: a numeração das páginas já é impressa pelo aplicativo, então a opção "Cabeçalhos e rodapés" da janela de impressão pode ficar desmarcada.</li>
+                        <li data-version="6.3.0"><strong>v6.3:</strong> O endereço (link) do aplicativo não aparece mais no rodapé das páginas impressas; no lugar, o documento traz a numeração "Página X de Y".</li>
+                        <li data-version="6.2.0"><strong>v6.2:</strong> Bases reduzidas ao escopo dos laudos para diminuir a exposição de dados no repositório público: 777 serviços (de 4.063) e 2.547 materiais (de 4.358). Serviços apenas classe A; materiais sem elétrica, equipamentos e mão de obra.</li>
+                        <li data-version="6.1.0"><strong>v6.1:</strong> Bases de serviços e materiais atualizadas para Sabesp SPO Setembro/2026 (4.063 serviços e 4.358 insumos), com remoção das linhas SiiS e das duplicatas de serviços.</li>
+                        <li data-version="6.0.0"><strong>v6.0:</strong> Revisão do cálculo de água perdida: a vazão passa a ser limitada pela capacidade hidráulica da tubulação (teto de 6 m/s e perda de carga por Hazen-Williams), o fechamento dos registros limita o período faturável também em Área do Furo, a área do furo não pode exceder a seção do tubo e a pressão tem faixa de plausibilidade. Novos parâmetros: alimentação por um ou dois lados, expansão da abertura com a pressão (FAVAD) e origem da pressão. UFESP com vigência por exercício. Memória de cálculo impressa no documento.</li>
+                        <li data-version="5.11.0"><strong>v5.11:</strong> Endereço da unidade OVMS atualizado no rodapé: Av. Heitor Villa Lobos, 1229 - Vila Ema - CEP 12243-260 - São José dos Campos - SP, Tel. 55(12)3904-3202.</li>
+                        <li data-version="5.10.0"><strong>v5.10:</strong> Seção Plena: o tempo informado passa a ser o vazamento até o fechamento dos registros, limitando o período faturável. A pressão decai de P₀ a zero durante o vazamento (vazão média = ⅔ de Q₀): V = ⅔ × Q₀ × T_efetivo.</li>
+                        <li data-version="5.8.0"><strong>v5.8:</strong> Atualização das bases de serviços e materiais para Sabesp SPO Junho/2026 (3.514 serviços e 4.333 insumos).</li>
+                        <li data-version="5.7.0"><strong>v5.7:</strong> Padronização do formato brasileiro (vírgula decimal, ponto de milhar) em todos os valores exibidos; BDI padrão passa de 28% para 20%; rótulo do banco de preços atualizado para Março/2026.</li>
+                        <li data-version="5.6.0"><strong>v5.6:</strong> Atualização das bases de serviços e materiais para Sabesp SPO mar/2026.</li>
+                        <li data-version="5.5.0"><strong>v5.5:</strong> Seção Plena: Q0 calculado pela equação de orifício (Cd=0,82) com pressão real da rede informada pelo usuário; fórmula V = (2/3) × Cd × A × √(2gH) × T_manobra.</li>
+                        <li data-version="5.4.0"><strong>v5.4:</strong> Seção Plena passa a usar modelo de decaimento linear de pressão: V = (2/3) × Q0 × T_manobra, com campo "Tempo até fechamento da rede" informado pelo usuário.</li>
+                        <li data-version="5.3.0"><strong>v5.3:</strong> Destaque visual de campos editáveis (fundo azul-claro e borda inferior) nos inputs de tabela, BDI, responsáveis e rodapé; supresso na impressão.</li>
+                        <li data-version="5.2.0"><strong>v5.2:</strong> Versão única do aplicativo, cálculos puros separados, validações antes de salvar/imprimir, service worker mais robusto, metadados das bases e testes ampliados.</li>
+                        <li><strong>v5.0:</strong> CSS e JS separados em arquivos próprios; objeto de estado desacopla cálculos do DOM; rodapé genérico para todas as unidades Sabesp; correção de layout mobile; persistência de preços no projeto salvo; UX aprimorada nos botões bloqueados; suíte de testes básicos.</li>
+                        <li><strong>v4.5:</strong> Melhorias no rigor do cálculo hidráulico e validação de segurança na Seção Plena.</li>
+                        <li><strong>v4.4:</strong> Restauração completa do motor de cálculo da v4.2 com ajuste seguro para margem de impressão.</li>
+                        <li><strong>v4.2:</strong> Redução de fontes e alinhamento dos campos de identificação.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="header-grid">
+                <div></div>
+                <div class="titles">
+                    <div class="linha1">COMPANHIA DE SANEAMENTO BÁSICO DO ESTADO DE SÃO PAULO</div>
+                    <div class="linha2">Recuperação de Danos Causados por Outras Concessionárias ou Terceiros</div>
+                </div>
+                <div class="logo-box">
+                    <img src="logosabesp.png" class="logo-placeholder" alt="Logo Sabesp" onerror="this.style.display='none'">
+                </div>
+            </div>
+
+            <div class="ident-row">
+                <label>nº:</label>
+                <input type="text" id="sef" placeholder="XXX/XXXX" style="flex: none; width: 150px;">
+            </div>
+
+            <div class="ident-row">
+                <label>Unidade:</label>
+                <select id="unidade" onchange="tratarUnidade()">
+                    <option value="Divisão de Manutenção e Serviços de São José dos Campos - OVMS">Divisão de Manutenção e Serviços de São José dos Campos - OVMS</option>
+                    <option value="Divisão de Serviços Técnicos do Litoral Norte - OIOT">Divisão de Serviços Técnicos do Litoral Norte - OIOT</option>
+                    <option value="Outras">Outras</option>
+                </select>
+            </div>
+            <div class="ident-row" id="unidade-outros-row" style="display: none;">
+                <label></label>
+                <input type="text" id="unidade-outros" placeholder="Digite o nome da unidade..." oninput="tratarUnidadeOutros()">
+            </div>
+
+            <div class="ident-row">
+                <label>Endereço:</label>
+                <input type="text" id="endereco-local" placeholder="Digite o endereço completo">
+            </div>
+
+            <div class="ident-row" style="margin-bottom: 10px;">
+                <label>Causador dos Danos:</label>
+                <select id="causador" onchange="tratarCausador()" style="flex: 1; min-width: 0; max-width: 350px;">
+                    <option value="Prefeitura Municipal de São José dos Campos">Prefeitura Municipal de São José dos Campos</option>
+                    <option value="EDP Energia S.A.">EDP Energia S.A.</option>
+                    <option value="COMGAS">COMGAS</option>
+                    <option value="Outros">Outros</option>
+                </select>
+                <input type="text" id="causador-outros" class="hidden" placeholder="Digite o responsável..." style="margin-left: 8px; flex: 1; min-width: 0;">
+            </div>
+
+            <table class="data-table">
+                <colgroup>
+                    <col style="width: 20%;"><col style="width: 20%;"><col style="width: 15%;">
+                    <col style="width: 15%;"><col style="width: 15%;"><col style="width: 15%;">
+                </colgroup>
+                <thead>
+                    <tr><th colspan="6" class="section-header">Dados da Ocorrência</th></tr>
+                    <tr>
+                        <th>Tipo do Dano</th><th>Material</th><th>Diâm. (mm)</th>
+                        <th>OS</th><th>Data</th><th>Hora</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>
+                            <select id="tipo-dano" onchange="tratarDano()" style="border:none; font-size: 8pt;">
+                                <option value="Reparo de Rede de Água">Reparo de Rede de Água</option>
+                                <option value="Reparo de Ramal de Água">Reparo de Ramal de Água</option>
+                                <option value="Reparo de Rede de Esgoto">Reparo de Rede de Esgoto</option>
+                                <option value="Reparo de Ramal de Esgoto">Reparo de Ramal de Esgoto</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                            <input type="text" id="tipo-dano-outros" class="hidden" placeholder="Especificar">
+                        </td>
+                        <td>
+                            <select id="material-dano" onchange="tratarDropdown('material-dano')" style="border:none; font-size: 8pt;">
+                                <option value="PVC">PVC</option><option value="PEAD">PEAD</option><option value="Fofo">Fofo</option>
+                                <option value="Defofo">Defofo</option><option value="Fibra">Fibra</option><option value="Concreto">Concreto Arm.</option>
+                                <option value="Cerâmica">Manilha Cerâm.</option><option value="Outros">Outros</option>
+                            </select>
+                            <input type="text" id="material-dano-outros" class="hidden" placeholder="Esp.">
+                        </td>
+                        <td>
+                            <select id="diametro-dano" onchange="tratarDropdown('diametro-dano')" style="text-align: center; border:none; font-size: 8pt;">
+                                <option value="20">20</option><option value="25">25</option><option value="32">32</option><option value="50">50</option>
+                                <option value="75">75</option><option value="100">100</option><option value="150">150</option><option value="200">200</option>
+                                <option value="250">250</option><option value="300">300</option><option value="350">350</option><option value="400">400</option>
+                                <option value="Outros">Outros</option>
+                            </select>
+                            <input type="text" id="diametro-dano-outros" class="hidden" placeholder="Esp.">
+                        </td>
+                        <td><input type="text" id="os" placeholder="Digite a OS..." style="text-align: center;"></td>
+                        <td><input type="date" id="data-dano" onchange="calcularGeral()" style="padding: 0;"></td>
+                        <td><input type="time" id="hora-dano" style="padding: 0;"></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table id="secao-agua" class="data-table">
+                <colgroup>
+                    <col style="width: 13%;"><col style="width: 11%;"><col style="width: 12%;">
+                    <col style="width: 10%;"><col style="width: 8%;"><col style="width: 10%;">
+                    <col style="width: 10%;"><col style="width: 10%;"><col style="width: 16%;">
+                </colgroup>
+                <thead>
+                    <tr><th colspan="9" class="section-header">1 - Água Perdida</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <th colspan="2">Seção de Vazamento</th>
+                        <th colspan="3" id="th-formato">Formato do Dano</th>
+                        <th colspan="2" id="th-dim-1">Diâm. (cm)</th>
+                        <th colspan="1" id="th-dim-2" style="display:none;">Larg. (cm)</th>
+                        <th colspan="2" id="th-pressao">Pressão (mca)</th>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="padding: 0;">
+                            <select id="tipo-secao" onchange="tratarSecaoVazamento()" style="border:none; width:100%; font-size: 8pt;">
+                                <option value="Área do Furo">Área do Furo (Localizada)</option>
+                                <option value="Seção Plena">Seção Plena (Tubo Rompido)</option>
+                            </select>
+                        </td>
+                        <td colspan="3" id="td-formato" style="padding: 0; position:relative;">
+                            <select id="formato-dano" onchange="tratarFormatoDano()" style="border:none; width:100%; font-size: 8pt;">
+                                <option value="circular">Furo Circular (Cd=0.61)</option>
+                                <option value="irregular">Rupt. Irregular (Cd=0.55)</option>
+                                <option value="longitudinal">Fissura Long. (Cd=0.80)</option>
+                                <option value="transversal">Fissura Transv. (Cd=0.58)</option>
+                            </select>
+                            <div id="aviso-secao-plena" style="display: none; color: var(--sabesp-blue); font-style: italic; font-size: 8pt; text-align:center; padding: 4px;">
+                                Vazão tabelada.
+                            </div>
+                        </td>
+                        <td colspan="2" id="td-dim-1" style="padding: 0;">
+                            <input type="number" id="diametro-furo" value="2" step="0.1" min="0" style="border:none; width:100%; text-align:center;" oninput="calcularAgua()">
+                            <input type="number" id="comp-furo" value="5" step="0.1" min="0" style="border:none; width:100%; text-align:center; display:none;" oninput="calcularAgua()">
+                        </td>
+                        <td colspan="1" id="td-dim-2" style="padding: 0; display:none;">
+                            <input type="number" id="larg-furo" value="2" step="0.1" min="0" style="border:none; width:100%; text-align:center;" oninput="calcularAgua()">
+                        </td>
+                        <td colspan="2" id="td-pressao" style="padding: 0;">
+                            <input type="number" id="pressao" value="10" min="0" style="border:none; width:100%; text-align:center;" oninput="calcularAgua()">
+                        </td>
+                    </tr>
+                    <tr id="tr-manobra" class="no-print">
+                        <td colspan="9" style="padding: 4px 8px; background-color: #eef6ff; border-top: none; font-size: 8pt; font-style: italic; color: #2b5797;">
+                            &#x23F1; Tempo de vazamento até o fechamento dos registros:
+                            <input type="number" id="tempo-manobra" value="30" min="1" max="1440" step="1"
+                                style="width: 55px; text-align: center; font-style: normal;" oninput="calcularAgua()"> min
+                            &nbsp;&nbsp;|&nbsp;&nbsp;
+                            &#x1F4CD; Distância até a fonte que sustenta a pressão:
+                            <input type="number" id="distancia-fonte" value="0" min="0" max="20000" step="10"
+                                style="width: 70px; text-align: center; font-style: normal;" oninput="calcularAgua()" placeholder="opcional"> m
+                            &nbsp;&nbsp;|&nbsp;&nbsp;
+                            &#x1F4D0; Origem da pressão:
+                            <select id="origem-pressao" style="font-style: normal; font-size: 8pt;" onchange="calcularAgua()">
+                                <option value="Manômetro em campo">Manômetro em campo</option>
+                                <option value="Macromedição">Macromedição</option>
+                                <option value="Modelo da zona de pressão">Modelo da zona de pressão</option>
+                                <option value="Estimada (projeto)">Estimada (projeto)</option>
+                            </select>
+                            <div style="font-size: 7.5pt; color: #555; font-style: normal; margin-top: 2px;">
+                                O tempo de fechamento limita o período faturável. A distância é opcional: sem ela,
+                                a vazão é limitada apenas pelo teto de velocidade de <strong>6 m/s</strong>; com ela,
+                                aplica-se também a perda de carga (Hazen-Williams) e prevalece o menor valor.
+                            </div>
+                        </td>
+                    </tr>
+                    <tr id="tr-lados" class="no-print" style="display: none;">
+                        <td colspan="9" style="padding: 4px 8px; background-color: #eef6ff; border-top: none; font-size: 8pt; font-style: italic; color: #2b5797;">
+                            &#x2194; Alimentação da ruptura:
+                            <select id="lados-ruptura" style="font-style: normal; font-size: 8pt;" onchange="calcularAgua()">
+                                <option value="1">Por um lado (rede ramificada / ponta seca)</option>
+                                <option value="2">Pelos dois lados (rede malhada)</option>
+                            </select>
+                            <span style="font-size: 7.5pt; color: #555; font-style: normal;">
+                                &nbsp;&ndash;&nbsp; Em rede malhada o tubo seccionado verte pelas duas extremidades, dobrando a vazão.
+                            </span>
+                        </td>
+                    </tr>
+                    <tr id="tr-expansao" class="no-print">
+                        <td colspan="9" style="padding: 4px 8px; background-color: #eef6ff; border-top: none; font-size: 8pt; font-style: italic; color: #2b5797;">
+                            &#x2197; Expansão da abertura com a pressão (FAVAD):
+                            <select id="expansao-fissura" style="font-style: normal; font-size: 8pt;" onchange="calcularAgua()">
+                                <option value="0">Sem expansão &ndash; tubo rígido ou furo circular (padrão)</option>
+                                <option value="0.05">5% por 10 mca &ndash; fissura em tubo flexível</option>
+                                <option value="0.10">10% por 10 mca &ndash; fissura longitudinal em PVC/PEAD</option>
+                                <option value="0.20">20% por 10 mca &ndash; fissura longitudinal extensa</option>
+                            </select>
+                            <div style="font-size: 7.5pt; color: #555; font-style: normal; margin-top: 2px;">
+                                A abertura é medida com o tubo despressurizado, o que subestima a área sob carga em
+                                tubos flexíveis. Use valor diferente de zero <strong>apenas com justificativa técnica</strong>,
+                                pois majora o volume faturado.
+                            </div>
+                        </td>
+                    </tr>
+                    <tr id="tr-memoria">
+                        <td colspan="9" style="padding: 4px 8px; border-top: none; font-size: 7.5pt; color: var(--sabesp-blue); text-align: left; line-height: 1.35;">
+                            <span id="memoria-calculo"></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <th colspan="2">Início Ocorrência</th><th colspan="2">Fim Ocorrência</th>
+                        <th>Tempo(s)</th><th>Vazão(l/s)</th><th>Vol.(m³)</th><th>R$/m³</th><th>Total(R$)</th>
+                    </tr>
+                    <tr>
+                        <td><input type="date" id="data-ini" onchange="calcularAgua()" style="padding: 0;"></td>
+                        <td><input type="time" id="hora-ini" onchange="calcularAgua()" style="padding: 0;"></td>
+                        <td><input type="date" id="data-fim" onchange="calcularAgua()" style="padding: 0;"></td>
+                        <td><input type="time" id="hora-fim" onchange="calcularAgua()" style="padding: 0;"></td>
+                        <td style="text-align: center;"><span id="calc-segundos">0</span></td>
+                        <td style="text-align: center;"><span id="calc-vazao">0,00</span></td>
+                        <td style="text-align: center;"><span id="calc-vol">0,00</span></td>
+                        <td><input type="number" id="valor-m3" value="20.52" step="0.01" min="0" style="padding: 0;" oninput="calcularAgua()"></td>
+                        <td style="font-weight: bold; text-align: right; color: var(--text-black);"><span id="calc-total-agua">0,00</span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="9" style="border-top: none; background-color: #fff;">
+                            <div style="display: flex; justify-content: flex-end; margin: 0;">
+                                <div class="subtitle">Subtotal 1 - Água Perdida: R$ <span id="subtotal-1">0,00</span></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <table class="data-table">
+                <colgroup>
+                    <col style="width: 55%;"><col style="width: 12%;"><col style="width: 6%;">
+                    <col style="width: 7%;"><col style="width: 10%;"><col style="width: 10%;">
+                </colgroup>
+                <thead>
+                    <tr><th colspan="6" class="section-header">2.1 - Serviço Executado</th></tr>
+                    <tr>
+                        <th>Descrição do Serviço</th><th>Nº Preço</th><th>Unid</th>
+                        <th>Qte</th><th>R$ Unitário</th><th>Sub Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-servicos"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="6" style="border-top: none; background-color: #fff; padding-bottom: 0;">
+                            <div style="display: flex; justify-content: flex-end; margin: 0;">
+                                <div class="subtitle">Subtotal Serviços: R$ <span id="subtotal-servicos">0,00</span></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <table class="data-table">
+                <colgroup>
+                    <col style="width: 55%;"><col style="width: 12%;"><col style="width: 6%;">
+                    <col style="width: 7%;"><col style="width: 10%;"><col style="width: 10%;">
+                </colgroup>
+                <thead>
+                    <tr><th colspan="6" class="section-header">2.2 - Materiais</th></tr>
+                    <tr>
+                        <th>Descrição do Material</th><th>Nº Mat</th><th>Unid</th>
+                        <th>Qte</th><th>R$ Unitário</th><th>Sub Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-materiais"></tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="6" style="border-top: none; background-color: #fff; padding-bottom: 0;">
+                            <div style="display: flex; justify-content: flex-end; flex-direction: column; align-items: flex-end; margin: 0; gap: 2px;">
+                                <div class="subtitle" style="margin-top: 0;">Subtotal Materiais: R$ <span id="subtotal-materiais">0,00</span></div>
+                                <div class="subtitle" style="margin-top: 0;">Subtotal 2 (Serviços+Materiais): R$ <span id="subtotal-2">0,00</span></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <table class="data-table">
+                <colgroup><col style="width: 75%;"><col style="width: 25%;"></colgroup>
+                <thead>
+                    <tr><th colspan="2" class="section-header">3 - Custos Operacionais e Administrativos</th></tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td style="padding: 6px 8px; font-weight: bold; background-color: #fff;">
+                            Equipes Técnicas + Administrativas + Despesas Indiretas (BDI)
+                        </td>
+                        <td style="text-align: right; padding: 6px 8px; font-weight: bold; background-color: #fff;">
+                            Taxa (%): <input type="number" id="taxa-bdi" value="20" min="0" style="width: 50px; display: inline-block; padding: 2px;" oninput="calcularGeral()">
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2" style="border-top: none; background-color: #fff; padding-bottom: 0;">
+                            <div style="display: flex; justify-content: flex-end; margin: 0;">
+                                <div class="subtitle">Subtotal Custos Indiretos: R$ <span id="subtotal-3">0,00</span></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="totais-box">
+                <div class="row"><span>1 - Água Perdida:</span> <span>R$ <span id="resumo-1">0,00</span></span></div>
+                <div class="row"><span>2 - Serviços e Materiais:</span> <span>R$ <span id="resumo-2">0,00</span></span></div>
+                <div class="row"><span>3 - Custos Operacionais (BDI):</span> <span>R$ <span id="resumo-3">0,00</span></span></div>
+
+                <div class="total-final-row" style="display: flex; justify-content: space-between;">
+                    <span>TOTAL FINAL:</span> <span>R$ <span id="total-final">0,00</span></span>
+                </div>
+                <div style="display: flex; justify-content: flex-end; align-items: center; font-size: 8.5pt; color: #666; margin-top: 2px;">
+                    Equivalente em UFESPs: <span id="total-ufesp" style="margin-left: 5px; font-weight: bold; color: var(--text-black);">0,00</span>
+                    <span style="margin-left: 8px;">(UFESP R$
+                        <input type="number" id="valor-ufesp" value="38.42" step="0.01" min="0.01"
+                            style="width: 62px; text-align: center; font-size: 8.5pt; padding: 0;" oninput="calcularGeral()">)</span>
+                </div>
+                <div id="aviso-ufesp" class="no-print" style="display: none; justify-content: flex-end; font-size: 7.5pt; color: #b35c00; margin-top: 1px; text-align: right;"></div>
+            </div>
+
+            <div class="assinaturas">
+                <div class="assinatura-box">
+                    <div class="assinatura-label">Elaborado por:</div>
+                    <div class="linha-assinatura"></div>
+                    <input type="text" id="ass-nome-1" placeholder="Nome do Responsável" style="padding: 0; margin-bottom: 2px; border:none; background:transparent; font-size: 9pt;">
+                    <select id="ass-cargo-1" style="padding: 0; border:none; background:transparent; font-size: 9pt; color: #555;">
+                        <option>Engenheiro Civil</option><option>Engenheiro</option>
+                        <option>Técnico em Saneamento</option><option>Coordenador</option><option>Outro</option>
+                    </select>
+                </div>
+                <div class="assinatura-box">
+                    <div class="assinatura-label">Aprovado por:</div>
+                    <div class="linha-assinatura"></div>
+                    <input type="text" id="ass-nome-2" placeholder="Nome do Gerente/Superior" style="padding: 0; margin-bottom: 2px; border:none; background:transparent; font-size: 9pt;">
+                    <select id="ass-cargo-2" style="padding: 0; border:none; background:transparent; font-size: 9pt; color: #555;">
+                        <option>Engenheiro Civil</option><option>Engenheiro</option>
+                        <option>Gerente de Divisão</option><option>Coordenador</option><option>Outro</option>
+                    </select>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="rodape-container">
+            <div class="rodape-texto">
+                Companhia de Saneamento Básico do Estado de São Paulo – Sabesp<br>
+                <span id="rodape-unidade-dep" contenteditable="true" style="display:inline-block; outline:none;">Divisão de Manutenção e Serviços de São José dos Campos - OVMS</span><br>
+                <span id="rodape-endereco" contenteditable="true" data-placeholder="Endereço da unidade Sabesp" style="display: inline-block; outline: none; min-width: 100%;"></span><br>
+                <span id="rodape-site">www.sabesp.com.br</span>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Nenhum campo desta janela pode ter id: salvarProjeto() grava todo input[id] no arquivo. -->
+    <dialog class="janela-senha no-print" aria-label="Senha dos preços" onclose="limparJanelaSenha()">
+        <form onsubmit="confirmarSenha(event)">
+            <h2>Senha dos preços</h2>
+            <p class="janela-senha-motivo"></p>
+            <input type="password" class="campo-senha" aria-label="Senha da equipe" placeholder="xxxx-xxxx-xxxx-xxxx"
+                autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+            <p class="janela-senha-erro" role="alert"></p>
+            <label><input type="checkbox" class="opcao-mostrar"
+                onchange="this.form.querySelector('.campo-senha').type = this.checked ? 'text' : 'password'"> Mostrar a senha</label>
+            <label><input type="checkbox" class="opcao-lembrar" checked> Lembrar neste aparelho</label>
+            <div class="janela-senha-botoes">
+                <button type="button" class="btn btn-cancelar" onclick="this.closest('dialog').close()">Cancelar</button>
+                <button type="submit" class="btn btn-abrir-precos">Abrir preços</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="version.js"></script>
+    <script src="calculos.js"></script>
+    <script src="cofre.js"></script>
+    <script src="precos.cifrado.js"></script>
+    <script src="app.js"></script>
+    <script src="tests.js"></script>
+</body>
+</html>

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Atualizar base de preços</title>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; padding: 24px 16px 48px; background-color: #e9ecef; color: #222; font: 16px/1.5 Tahoma, sans-serif; }
+        main { max-width: 640px; margin: 0 auto; padding: 24px; background-color: #fff; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { margin: 0 0 4px; font-size: 22px; }
+        h2 { margin: 28px 0 10px; padding-top: 18px; border-top: 1px solid #ddd; font-size: 17px; }
+        p { margin: 0 0 10px; }
+        label { display: block; margin-bottom: 14px; font-weight: bold; }
+        label small { display: block; font-weight: normal; color: #555; }
+        input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 5px; padding: 10px; border: 1px solid #a0a0a0; border-radius: 4px; font: inherit; font-weight: normal; }
+        #senha { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 0.04em; }
+        .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+        .linha label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; }
+        button { padding: 10px 18px; border: none; border-radius: 5px; background-color: #0056b3; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .secundario { background-color: #e9ecef; color: #222; }
+        table { width: 100%; margin-bottom: 12px; border-collapse: collapse; }
+        th, td { padding: 6px 8px; border-bottom: 1px solid #ddd; text-align: right; }
+        th:first-child, td:first-child { text-align: left; font-weight: normal; }
+        tr.total td { font-weight: bold; }
+        .caixa { margin: 0 0 12px; padding: 10px 14px; border-radius: 5px; }
+        .caixa ul { margin: 4px 0 0; padding-left: 20px; }
+        .erro { background-color: #fdecea; color: #8a1f1b; }
+        .aviso { background-color: #fff8d6; color: #5c4a00; }
+        .certo { background-color: #e6f4ea; color: #1c5a2c; }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Atualizar base de preços</h1>
+    <p>Tudo acontece neste computador. Nem as planilhas nem a senha são enviadas para lugar nenhum.</p>
+
+    <h2>1. Escolha as planilhas</h2>
+    <label>Serviços
+        <small>CSV do SPO separado por ponto e vírgula, ou o arquivo servicos.js</small>
+        <input type="file" id="arquivo-servicos" accept=".csv,.js">
+    </label>
+    <label>Materiais (insumos)
+        <small>CSV do SPO separado por ponto e vírgula, ou o arquivo materiais.js</small>
+        <input type="file" id="arquivo-materiais" accept=".csv,.js">
+    </label>
+    <label>Referência dos preços
+        <small>Mês e ano, como set/2026</small>
+        <input type="text" id="referencia" placeholder="set/2026" autocomplete="off" autocapitalize="none">
+    </label>
+
+    <h2>2. Confira o resumo</h2>
+    <p id="sem-resumo">O resumo aparece depois que os dois arquivos forem escolhidos.</p>
+    <div id="resumo" hidden>
+        <table>
+            <thead><tr><th></th><th>Serviços</th><th>Materiais</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+    <div id="erros" class="caixa erro" role="alert" hidden></div>
+    <div id="avisos" class="caixa aviso" hidden></div>
+
+    <h2>3. Defina a senha</h2>
+    <label>Senha da equipe
+        <small>Digite a que a equipe já usa ou gere uma nova</small>
+        <input type="password" id="senha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+    </label>
+    <div class="linha">
+        <button type="button" id="gerar-senha" class="secundario">Gerar senha</button>
+        <label><input type="checkbox" id="mostrar-senha"> Mostrar a senha</label>
+    </div>
+    <p class="caixa aviso">Guarde a senha num gerenciador de senhas antes de continuar. Ela não pode ser recuperada:
+        se for perdida, será preciso gerar outra base com senha nova.</p>
+
+    <h2>4. Gere o arquivo</h2>
+    <button type="button" id="gerar-base" disabled>Gerar e baixar precos.cifrado.js</button>
+    <p id="resultado" class="caixa" role="status" style="margin-top: 14px;" hidden></p>
+</main>
+
+<script src="recorte.js"></script>
+<script src="cofre.js"></script>
+<!-- Base publicada hoje, so para avisar se a senha digitada e a mesma. Pode nao existir. -->
+<script src="precos.cifrado.js"></script>
+<script>
+    const el = id => document.getElementById(id);
+    const lidos = { servicos: null, materiais: null };
+
+    async function lerArquivo(tipo, arquivo) {
+        lidos[tipo] = null;
+        if (arquivo) {
+            lidos[tipo] = /\.xlsx?$/i.test(arquivo.name)
+                ? { itens: [], resumo: {}, avisos: [], erros: [`${arquivo.name} é uma pasta do Excel. Abra no Excel e salve como CSV separado por ponto e vírgula.`] }
+                : SabespRecorte[tipo](SabespRecorte.decodificar(await arquivo.arrayBuffer()));
+        }
+        if (tipo === 'servicos' && lidos.servicos && !el('referencia').value) {
+            el('referencia').value = SabespRecorte.referenciaDe(lidos.servicos.itens);
+        }
+        conferir();
+    }
+
+    function preencherCaixa(caixa, titulo, itens) {
+        caixa.replaceChildren(titulo);
+        const lista = document.createElement('ul');
+        itens.slice(0, 20).forEach(texto => {
+            lista.appendChild(document.createElement('li')).textContent = texto;
+        });
+        if (itens.length > 20) lista.appendChild(document.createElement('li')).textContent = `e mais ${itens.length - 20}`;
+        caixa.appendChild(lista);
+        caixa.hidden = itens.length === 0;
+    }
+
+    const referencia = () => el('referencia').value.trim().toLowerCase();
+
+    function conferir() {
+        const { servicos, materiais } = lidos;
+        const escolhidos = [servicos, materiais].filter(Boolean);
+        const erros = escolhidos.flatMap(r => r.erros);
+        if (el('referencia').value && !SabespRecorte.referenciaValida(referencia())) {
+            erros.push('Referência fora do formato. Use mês com três letras e ano, como set/2026.');
+        }
+        preencherCaixa(el('erros'), 'Corrija antes de gerar:', erros);
+        preencherCaixa(el('avisos'), 'Confira:', escolhidos.flatMap(r => r.avisos));
+
+        const completo = escolhidos.length === 2;
+        el('sem-resumo').hidden = completo;
+        el('resumo').hidden = !completo;
+        if (completo) {
+            const linhas = [['Códigos lidos', 'lidos'], ['Linhas SiiS ou sem código', 'siis'], ['Repetidos', 'duplicatas'],
+                ['Fora do uso nos laudos', 'foraDoEscopo'], ['Classes B, C e D', 'outrasClasses'], ['Entram na base', 'aproveitados']];
+            el('resumo').querySelector('tbody').replaceChildren(...linhas.map(([rotulo, campo]) => {
+                const tr = document.createElement('tr');
+                if (campo === 'aproveitados') tr.className = 'total';
+                [rotulo, servicos.resumo[campo], materiais.resumo[campo]].forEach(valor => {
+                    tr.appendChild(document.createElement('td')).textContent = valor?.toLocaleString('pt-BR') ?? '-';
+                });
+                return tr;
+            }));
+        }
+        el('gerar-base').disabled = !completo || erros.length > 0 || !referencia() || !el('senha').value;
+        el('resultado').hidden = true;
+    }
+
+    function mostrarSenha(mostrar) {
+        el('mostrar-senha').checked = mostrar;
+        el('senha').type = mostrar ? 'text' : 'password';
+    }
+
+    function informar(classe, texto) {
+        el('resultado').className = `caixa ${classe}`;
+        el('resultado').textContent = texto;
+        el('resultado').hidden = false;
+    }
+
+    async function mesmaSenhaDaPublicada(chave) {
+        try {
+            await SabespCofre.abrir(window.SABESP_PRECOS, chave);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    async function gerar() {
+        const senha = el('senha').value;
+        const bases = { servicos: lidos.servicos.itens, materiais: lidos.materiais.itens };
+        el('gerar-base').disabled = true;
+        informar('aviso', 'Gerando e conferindo...');
+        try {
+            const cofre = await SabespCofre.cifrar(bases, referencia(), senha);
+            const conteudo = `window.SABESP_PRECOS = ${JSON.stringify(cofre)};\n`;
+
+            // Abre o que vai ser baixado, e nao o que ficou na memoria.
+            const chave = await SabespCofre.chaveDaSenha(senha);
+            const relido = JSON.parse(conteudo.slice(conteudo.indexOf('{'), conteudo.lastIndexOf('}') + 1));
+            if (JSON.stringify(await SabespCofre.abrir(relido, chave)) !== JSON.stringify(bases)) throw new Error('conferencia');
+
+            let sobreSenha = '';
+            if (window.SABESP_PRECOS) {
+                sobreSenha = await mesmaSenhaDaPublicada(chave)
+                    ? ' A senha é a mesma da base publicada: ninguém vai precisar digitar de novo.'
+                    : ' ATENÇÃO: a senha é diferente da usada na base publicada. Todos terão de digitar a nova. Se não era essa a intenção, corrija a senha e gere outra vez.';
+            }
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/javascript' }));
+            link.download = 'precos.cifrado.js';
+            link.click();
+            informar(sobreSenha.includes('ATENÇÃO') ? 'aviso' : 'certo',
+                `Arquivo gerado e conferido: ${cofre.servicos.toLocaleString('pt-BR')} serviços e ${cofre.materiais.toLocaleString('pt-BR')} materiais, referência ${cofre.referencia}.${sobreSenha}`);
+        } catch (e) {
+            informar('erro', e.message === 'senha-curta'
+                ? `A senha precisa ter pelo menos ${SabespCofre.MIN_SENHA} letras e números.`
+                : 'Não foi possível gerar o arquivo. Use o Chrome ou o Edge atualizado e tente de novo.');
+        }
+        el('gerar-base').disabled = false;
+    }
+
+    el('arquivo-servicos').addEventListener('change', e => lerArquivo('servicos', e.target.files[0]));
+    el('arquivo-materiais').addEventListener('change', e => lerArquivo('materiais', e.target.files[0]));
+    el('referencia').addEventListener('input', conferir);
+    el('senha').addEventListener('input', conferir);
+    el('mostrar-senha').addEventListener('change', e => mostrarSenha(e.target.checked));
+    el('gerar-senha').addEventListener('click', () => {
+        el('senha').value = SabespCofre.gerarSenha();
+        mostrarSenha(true);
+        conferir();
+    });
+    el('gerar-base').addEventListener('click', gerar);
+</script>
+</body>
+</html>
