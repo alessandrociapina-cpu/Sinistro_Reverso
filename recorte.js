@@ -89,6 +89,7 @@
             ehSiis: linha => !linha.cod,
             noEscopo: servicoNoEscopo,
             classeCerta: servicoClasseA,
+            campos: { cod: 'ITEM', desc: 'DESCRIÇÃO', unid: 'UNID', preco: 'PREÇO' },
             montar: r => ({ 'ITEM': Number(r.cod), 'DESCRIÇÃO': r.desc, 'DATA I0': r.data, 'UNID': r.unid, 'PREÇO': r.preco })
         },
         materiais: {
@@ -97,6 +98,7 @@
             ehSiis: linha => !linha.cod || /siis/i.test(linha.desc),
             noEscopo: materialNoEscopo,
             classeCerta: () => true,
+            campos: { cod: 'Código', desc: 'Descrição', unid: 'Unid. Med.', preco: 'Preço' },
             montar: r => ({ 'Código': r.cod, 'Descrição': r.desc, 'Unid. Med.': r.unid, 'Preço': r.preco })
         }
     };
@@ -104,8 +106,12 @@
     const coluna = (linha, nomes) =>
         Object.keys(linha).find(k => nomes.some(n => k.trim().toLowerCase() === n.toLowerCase()));
 
+    const codigoDe = (tipo, item) => String(item[TIPOS[tipo].campos.cod]);
+
     // Devolve { itens, resumo, erros, avisos }. Com qualquer erro, a base nao deve ser usada.
-    function recortar(tipo, texto) {
+    // Os codigos de `jaNoApp` entram sempre que a planilha os tiver, mesmo que a
+    // descricao tenha mudado e eles nao passem mais pelos criterios.
+    function recortar(tipo, texto, jaNoApp = new Set()) {
         const { nome, colunas, ehSiis, noEscopo, classeCerta, montar } = TIPOS[tipo];
         const resumo = { lidos: 0, siis: 0, duplicatas: 0, foraDoEscopo: 0, outrasClasses: 0, aproveitados: 0 };
         const erros = [], avisos = [], itens = [];
@@ -150,8 +156,10 @@
             const preco = precoBr(linha.preco);
             if (preco === null) { erros.push(`Código ${linha.cod}: preço inválido (${linha.preco}).`); continue; }
             const registro = { ...linha, preco };
-            if (!noEscopo(registro)) { resumo.foraDoEscopo++; continue; }
-            if (!classeCerta(registro)) { resumo.outrasClasses++; continue; }
+            if (!jaNoApp.has(linha.cod)) {
+                if (!noEscopo(registro)) { resumo.foraDoEscopo++; continue; }
+                if (!classeCerta(registro)) { resumo.outrasClasses++; continue; }
+            }
 
             if (tipo === 'servicos' && !/^\d+$/.test(linha.cod)) erros.push(`Código ${linha.cod}: deveria ter só números.`);
             if (!linha.desc) erros.push(`Código ${linha.cod}: sem descrição.`);
@@ -167,6 +175,29 @@
         return resultado;
     }
 
+    // O que muda da base atual para os itens recortados da planilha nova.
+    function comparar(tipo, atuais, itens) {
+        const { campos } = TIPOS[tipo];
+        const antes = new Map(atuais.map(item => [codigoDe(tipo, item), item]));
+        const depois = new Set(itens.map(item => codigoDe(tipo, item)));
+        const saem = [...antes].filter(([cod]) => !depois.has(cod)).map(([cod, item]) => ({ cod, desc: item[campos.desc] }));
+        const continuam = itens.filter(item => antes.has(codigoDe(tipo, item)));
+
+        // Mesma descricao em codigo novo: o SPO provavelmente so trocou o codigo.
+        const sairam = new Map(saem.map(({ cod, desc }) => [norm(desc), cod]));
+        const novos = itens.filter(item => !antes.has(codigoDe(tipo, item))).map(item => ({
+            cod: codigoDe(tipo, item), desc: item[campos.desc], unid: item[campos.unid], preco: item[campos.preco],
+            substitui: sairam.get(norm(item[campos.desc])) ?? null
+        }));
+
+        return {
+            continuam: continuam.length,
+            precoMudou: continuam.filter(item => item[campos.preco] !== antes.get(codigoDe(tipo, item))[campos.preco]).length,
+            novos,
+            saem
+        };
+    }
+
     const referenciaValida = texto => new RegExp(`^(${MESES.join('|')})/20\\d{2}$`).test(texto);
 
     // "set/26" em todos os servicos vira "set/2026". Datas misturadas ou em outro formato: vazio.
@@ -178,8 +209,10 @@
 
     raiz.SabespRecorte = Object.freeze({
         decodificar,
-        servicos: texto => recortar('servicos', texto),
-        materiais: texto => recortar('materiais', texto),
+        servicos: (texto, jaNoApp) => recortar('servicos', texto, jaNoApp),
+        materiais: (texto, jaNoApp) => recortar('materiais', texto, jaNoApp),
+        comparar,
+        codigoDe,
         referenciaDe,
         referenciaValida
     });

@@ -1,7 +1,12 @@
 window.SABESP_APP_INFO = Object.freeze({
-  version: '7.0.0',
-  displayVersion: 'v7.0',
+  version: '7.1.0',
+  displayVersion: 'v7.1',
   releaseNotes: [
+    {
+      version: '7.1.0',
+      displayVersion: 'v7.1',
+      summary: 'Pagina de atualizar a base: compara as planilhas novas com os precos do aplicativo, mantem os codigos que ja estao nele, deixa escolher quais codigos novos incluir e mostra os que sairam do SPO.'
+    },
     {
       version: '7.0.0',
       displayVersion: 'v7.0',

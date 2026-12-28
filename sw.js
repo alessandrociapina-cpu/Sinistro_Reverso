@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v7.0.0';
+const CACHE_VERSION = 'v7.1.0';
 const CACHE_NAME = `sabesp-orcamento-cache-${CACHE_VERSION}`;
 
 const urlsToCache = [

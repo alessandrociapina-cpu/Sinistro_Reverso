@@ -23,6 +23,10 @@ Criterios, implementados em `recorte.js`, com os numeros da base de set/2026:
   O criterio e a familia, nao a palavra-chave: EL tambem tem "curva", "luva",
   "conexao" e "tampao", de eletroduto.
 
+Os criterios decidem quais codigos novos sao **oferecidos** ao usuario na atualizacao.
+Codigo que ja esta no app continua enquanto existir na planilha, mesmo que a
+descricao mude e deixe de atender aos criterios.
+
 A interface informa ao usuario que a base e um recorte e orienta a consultar a
 tabela SPO completa quando o item nao aparecer, em vez de substituir por aproximado.
 

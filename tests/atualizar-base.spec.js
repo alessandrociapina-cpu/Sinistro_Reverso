@@ -47,10 +47,10 @@ for (const [nome, codificacao] of [['UTF-8', 'utf8'], ['Windows-1252', 'latin1']
     await page.goto('/atualizar-base.html');
     await escolherPlanilhas(page, csv(CSV_SERVICOS, codificacao), csv(CSV_MATERIAIS, codificacao));
     await expect(page.locator('#referencia')).toHaveValue('jan/2030');
-    await expect(page.locator('#resumo tr.total')).toContainText('Entram na base65');
+    await expect(page.locator('#resumo tr.total')).toHaveText('Ficam na base65');
 
     await page.locator('#gerar-senha').click();
-    const senha = await page.locator('#senha').inputValue();
+    const senha = await page.locator('#senha-nova').inputValue();
     expect(senha).toMatch(/^([a-km-np-z2-9]{4}-){3}[a-km-np-z2-9]{4}$/);
     const conteudo = await gerarArquivo(page);
     await expect(page.locator('#resultado')).toContainText('6 serviços e 5 materiais, referência jan/2030');
@@ -72,7 +72,7 @@ test('aceita os arquivos .js antigos', async ({ page }) => {
   await page.goto('/atualizar-base.html');
   const js = (nome, variavel, itens) => ({ name: nome, mimeType: 'text/javascript', buffer: Buffer.from(`const ${variavel} = \n${JSON.stringify(itens, null, 1)};\n`) });
   await escolherPlanilhas(page, js('servicos.js', 'baseServicos', esperado.servicos), js('materiais.js', 'baseMateriais', esperado.materiais));
-  await page.locator('#senha').fill(SENHA);
+  await page.locator('#senha-nova').fill(SENHA);
   await gerarArquivo(page);
   await expect(page.locator('#resultado')).toContainText('6 serviços e 5 materiais');
 });
@@ -80,7 +80,7 @@ test('aceita os arquivos .js antigos', async ({ page }) => {
 test('com erro na planilha ou senha curta nao gera', async ({ page }) => {
   await usarBase(page, '');
   await page.goto('/atualizar-base.html');
-  await page.locator('#senha').fill(SENHA);
+  await page.locator('#senha-nova').fill(SENHA);
   await escolherPlanilhas(page, csv(CSV_MATERIAIS), csv(CSV_SERVICOS));
   await expect(page.locator('#erros')).toContainText('Confira se é a planilha de serviços');
   await expect(page.locator('#gerar-base')).toBeDisabled();
@@ -91,23 +91,116 @@ test('com erro na planilha ou senha curta nao gera', async ({ page }) => {
   await expect(page.locator('#gerar-base')).toBeDisabled();
 
   await page.locator('#referencia').fill('Set/2030');
-  await page.locator('#senha').fill('curta');
+  await page.locator('#senha-nova').fill('curta');
   await page.locator('#gerar-base').click();
   await expect(page.locator('#resultado')).toContainText('pelo menos 16');
 });
 
-test('avisa quando a senha nao e a da base publicada', async ({ page }) => {
-  await usarBase(page, await baseCifrada());
+// Base "no ar" para comparar com as planilhas ficticias. O 900000002 e classe B:
+// ja esta no app, entao continua mesmo fora dos criterios. O 900000099 saiu do SPO
+// e tem a mesma descricao do 900000007, que e novo.
+const servicoNoAr = (codigo, descricao, preco) => ({ 'ITEM': codigo, 'DESCRIÇÃO': descricao, 'DATA I0': 'dez/29', 'UNID': 'M', 'PREÇO': preco });
+const materialNoAr = (codigo, descricao, preco) => ({ 'Código': codigo, 'Descrição': descricao, 'Unid. Med.': 'm', 'Preço': preco });
+const basesNoAr = {
+  servicos: [
+    servicoNoAr(900000001, 'REPARO DE REDE DE ÁGUA FICTÍCIO DN 50 (A)', '9,00'),
+    servicoNoAr(900000002, 'REPARO DE REDE DE ÁGUA FICTÍCIO DN 50 (B)', '10,00'),
+    servicoNoAr(900000099, 'Aterro de vala fictício', '40,00')
+  ],
+  materiais: [
+    materialNoAr('HM90001', 'TUBO PVC FICTÍCIO DN=50 MM', '12,30'),
+    materialNoAr('HM90099', 'VÁLVULA FICTÍCIA QUE SAIU DO SPO', '5,00')
+  ]
+};
+const linhaResumo = (page, rotulo) => page.locator('#resumo tr').filter({ hasText: rotulo }).locator('td');
+
+async function abrirComBaseNoAr(page) {
+  await usarBase(page, await baseCifrada({ bases: basesNoAr, referencia: 'dez/2029' }));
   await page.goto('/atualizar-base.html');
   await escolherPlanilhas(page, csv(CSV_SERVICOS), csv(CSV_MATERIAIS));
+}
 
-  await page.locator('#senha').fill(OUTRA_SENHA);
-  await gerarArquivo(page);
-  await expect(page.locator('#resultado')).toContainText('a senha é diferente da usada na base publicada');
+test('mantem os codigos do app, lista os novos desmarcados e mostra os que sairam', async ({ page }) => {
+  await abrirComBaseNoAr(page);
+  await expect(page.locator('#sem-resumo')).toHaveText('Para ver o que muda, digite a senha atual da equipe.');
+  await expect(page.locator('#gerar-base')).toBeDisabled();
 
-  await page.locator('#senha').fill(SENHA);
+  await page.locator('#senha-atual').fill(SENHA);
+  await expect(page.locator('#situacao-senha')).toContainText('Base atual aberta: 3 serviços e 2 materiais, referência dez/2029');
+  await expect(linhaResumo(page, 'Já estão no app e continuam')).toHaveText(['Já estão no app e continuam', '2', '1']);
+  await expect(linhaResumo(page, 'com preço diferente')).toHaveText(['Desses, com preço diferente', '1', '0']);
+  await expect(linhaResumo(page, 'Novos marcados')).toHaveText(['Novos marcados', '0 de 5', '0 de 4']);
+  await expect(linhaResumo(page, 'Saem do app')).toHaveText(['Saem do app', '1', '1']);
+  await expect(linhaResumo(page, 'Ficam na base')).toHaveText(['Ficam na base', '2', '1']);
+  await expect(page.locator('#saem p')).toHaveText(['900000099 Aterro de vala fictício', 'HM90099 VÁLVULA FICTÍCIA QUE SAIU DO SPO']);
+
+  const novos = page.locator('#novos label');
+  await expect(novos).toHaveCount(9);
+  await expect(page.locator('#novos input:checked')).toHaveCount(0);
+  const trocado = novos.filter({ hasText: '900000007' });
+  await expect(trocado).toContainText('Mesma descrição do código 900000099, que saiu.');
+  await trocado.locator('input').check();
+  await expect(linhaResumo(page, 'Ficam na base')).toHaveText(['Ficam na base', '3', '1']);
+
+  const conteudo = await gerarArquivo(page);
+  await expect(page.locator('#resultado')).toContainText('3 serviços e 1 materiais, referência jan/2030. A senha é a mesma');
+  await usarBase(page, conteudo);
+  await page.goto('/');
+  await digitarSenha(page, SENHA);
+  await expect(page.locator('.aviso-precos-texto')).toHaveText('Preços liberados.');
+  expect(await page.evaluate(() => [...dbServicos, ...dbMateriais].map(i => `${i.NPRECO}=${i.PUNIT}`)))
+    .toEqual(['900000001=11,10', '900000002=10,00', '900000007=44,00', 'HM90001=12,30']);
+});
+
+test('marcar todos inclui os novos e desmarcar todos os tira', async ({ page }) => {
+  await abrirComBaseNoAr(page);
+  await page.locator('#senha-atual').fill(SENHA);
+  await page.locator('#marcar-todos').click();
+  await expect(linhaResumo(page, 'Ficam na base')).toHaveText(['Ficam na base', '7', '5']);
+  await page.locator('#desmarcar-todos').click();
+  await expect(linhaResumo(page, 'Ficam na base')).toHaveText(['Ficam na base', '2', '1']);
+});
+
+test('senha que nao abre a base do app nao deixa gerar', async ({ page }) => {
+  await abrirComBaseNoAr(page);
+  await page.locator('#senha-atual').fill(SENHA);
+  await expect(page.locator('#gerar-base')).toBeEnabled();
+  await page.locator('#senha-atual').fill(OUTRA_SENHA);
+  await expect(page.locator('#situacao-senha')).toContainText('não abre a base que está no app');
+  await expect(page.locator('#gerar-base')).toBeDisabled();
+
+  // Nem trocando a senha: um engano na atual esconderia a comparacao.
+  await page.locator('#trocar-senha').check();
+  await page.locator('#gerar-senha').click();
+  await expect(page.locator('#gerar-base')).toBeDisabled();
+});
+
+test('troca a senha da equipe comparando com a base atual', async ({ page }) => {
+  await abrirComBaseNoAr(page);
+  await page.locator('#senha-atual').fill(SENHA);
+  await page.locator('#trocar-senha').check();
+  await page.locator('#senha-nova').fill(OUTRA_SENHA);
+  await expect(page.locator('#gerar-base')).toBeEnabled();
+  const conteudo = await gerarArquivo(page);
+  await expect(page.locator('#resultado')).toContainText('A senha mudou: avise a equipe');
+
+  await usarBase(page, conteudo);
+  await page.goto('/');
+  await digitarSenha(page, SENHA);
+  await expect(page.locator('.janela-senha-erro')).toContainText('Senha não confere');
+  await page.locator('.campo-senha').fill(OUTRA_SENHA);
+  await page.locator('.btn-abrir-precos').click();
+  await expect(page.locator('.aviso-precos-texto')).toHaveText('Preços liberados.');
+});
+
+test('com a senha atual perdida, gera outra base so pelos criterios', async ({ page }) => {
+  await abrirComBaseNoAr(page);
+  await page.locator('#trocar-senha').check();
+  await expect(page.locator('#sem-senha-atual')).toBeVisible();
+  await page.locator('#gerar-senha').click();
+  await expect(linhaResumo(page, 'Ficam na base')).toHaveText(['Ficam na base', '6', '5']);
   await gerarArquivo(page);
-  await expect(page.locator('#resultado')).toContainText('ninguém vai precisar digitar de novo');
+  await expect(page.locator('#resultado')).toContainText('6 serviços e 5 materiais');
 });
 
 test('a verificacao de sigilo acusa base aberta e base cifrada fraca', async ({}, info) => {

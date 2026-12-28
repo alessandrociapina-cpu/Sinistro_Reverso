@@ -65,9 +65,12 @@ index.html?tests=true
 ## Atualizacao da base
 
 1. Abra `atualizar-base.html` no Chrome ou Edge do computador.
-2. Escolha os CSV de servicos e de insumos do SPO, confira a referencia e o resumo.
-3. Digite a mesma senha que a equipe ja usa. Com outra senha, todos terao de digitar a nova.
-4. Coloque o `precos.cifrado.js` baixado no lugar do antigo.
+2. Escolha os CSV de servicos e de insumos do SPO e confira a referencia.
+3. Digite a senha atual da equipe. Ela abre a base que esta no app, para comparar com as planilhas.
+4. Confira o que muda. Os codigos que ja estao no app recebem o preco novo; os que so existem na planilha aparecem desmarcados, para voce escolher; os que sairam do SPO saem do app.
+5. Gere o arquivo e coloque o `precos.cifrado.js` baixado no lugar do antigo.
+
+Para trocar a senha, marque "Trocar a senha da equipe": todos terao de digitar a nova. Se a atual se perdeu, deixe o campo dela em branco; sem comparacao, entram todos os itens que seguem os criterios de recorte.
 
 Tudo acontece no navegador: nem as planilhas nem a senha sao enviadas. Nao e preciso mudar codigo nem versao. As planilhas e os arquivos `servicos.js` e `materiais.js` nunca entram no repositorio.
 

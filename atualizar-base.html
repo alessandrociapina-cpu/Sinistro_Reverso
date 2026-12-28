@@ -16,7 +16,7 @@
         label { display: block; margin-bottom: 14px; font-weight: bold; }
         label small { display: block; font-weight: normal; color: #555; }
         input:not([type="checkbox"]) { display: block; width: 100%; margin-top: 5px; padding: 10px; border: 1px solid #a0a0a0; border-radius: 4px; font: inherit; font-weight: normal; }
-        #senha { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 0.04em; }
+        .campo-senha { font-family: Consolas, monospace; font-size: 18px; letter-spacing: 0.04em; }
         .linha { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
         .linha label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: normal; }
         button { padding: 10px 18px; border: none; border-radius: 5px; background-color: #0056b3; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
@@ -28,6 +28,14 @@
         tr.total td { font-weight: bold; }
         .caixa { margin: 0 0 12px; padding: 10px 14px; border-radius: 5px; }
         .caixa ul { margin: 4px 0 0; padding-left: 20px; }
+        .rolagem { max-height: 340px; overflow-y: auto; border: 1px solid #ccc; border-radius: 5px; }
+        .rolagem h3 { position: sticky; top: 0; margin: 0; padding: 7px 12px; background-color: #e9ecef; font-size: 14px; }
+        .rolagem label, .rolagem p { display: flex; gap: 10px; margin: 0; padding: 9px 12px; border-bottom: 1px solid #eee; font-size: 14px; font-weight: normal; line-height: 1.4; }
+        .rolagem label { cursor: pointer; }
+        .rolagem label:hover { background-color: #f3f8fd; }
+        .rolagem input { width: 18px; height: 18px; margin: 1px 0 0; flex-shrink: 0; }
+        .rolagem small { color: #5c4a00; }
+        #mudancas > div { margin-top: 22px; }
         .erro { background-color: #fdecea; color: #8a1f1b; }
         .aviso { background-color: #fff8d6; color: #5c4a00; }
         .certo { background-color: #e6f4ea; color: #1c5a2c; }
@@ -52,28 +60,56 @@
         <input type="text" id="referencia" placeholder="set/2026" autocomplete="off" autocapitalize="none">
     </label>
 
-    <h2>2. Confira o resumo</h2>
-    <p id="sem-resumo">O resumo aparece depois que os dois arquivos forem escolhidos.</p>
+    <h2>2. Digite a senha</h2>
+    <div id="bloco-senha-atual">
+        <label>Senha atual da equipe
+            <small>Abre os preços que já estão no app, para comparar com as planilhas</small>
+            <input type="password" id="senha-atual" class="campo-senha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </label>
+        <p id="situacao-senha" class="caixa" role="status" hidden></p>
+        <div class="linha">
+            <label><input type="checkbox" class="mostrar-senha" data-campo="senha-atual"> Mostrar a senha</label>
+            <label><input type="checkbox" id="trocar-senha"> Trocar a senha da equipe</label>
+        </div>
+    </div>
+    <div id="bloco-senha-nova" hidden>
+        <label>Senha nova
+            <small>Todos da equipe terão de digitá-la uma vez em cada aparelho</small>
+            <input type="password" id="senha-nova" class="campo-senha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+        </label>
+        <div class="linha">
+            <button type="button" id="gerar-senha" class="secundario">Gerar senha</button>
+            <label><input type="checkbox" class="mostrar-senha" data-campo="senha-nova"> Mostrar a senha</label>
+        </div>
+        <p class="caixa aviso">Guarde a senha nova num gerenciador de senhas antes de continuar. Ela não pode ser recuperada.</p>
+        <p id="sem-senha-atual" class="caixa aviso">Se a senha atual se perdeu, deixe o campo dela em branco. Sem comparação, entram
+            todos os itens que seguem as regras dos laudos.</p>
+    </div>
+
+    <h2>3. Confira o que muda</h2>
+    <p id="sem-resumo"></p>
+    <div id="erros" class="caixa erro" role="alert" hidden></div>
+    <div id="avisos" class="caixa aviso" hidden></div>
     <div id="resumo" hidden>
         <table>
             <thead><tr><th></th><th>Serviços</th><th>Materiais</th></tr></thead>
             <tbody></tbody>
         </table>
     </div>
-    <div id="erros" class="caixa erro" role="alert" hidden></div>
-    <div id="avisos" class="caixa aviso" hidden></div>
-
-    <h2>3. Defina a senha</h2>
-    <label>Senha da equipe
-        <small>Digite a que a equipe já usa ou gere uma nova</small>
-        <input type="password" id="senha" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
-    </label>
-    <div class="linha">
-        <button type="button" id="gerar-senha" class="secundario">Gerar senha</button>
-        <label><input type="checkbox" id="mostrar-senha"> Mostrar a senha</label>
+    <div id="mudancas" hidden>
+        <div id="bloco-novos">
+            <p><strong>Novos no SPO.</strong> Servem para os laudos, mas ainda não estão no app. Marque os que quer incluir.</p>
+            <div class="linha">
+                <button type="button" id="marcar-todos" class="secundario">Marcar todos</button>
+                <button type="button" id="desmarcar-todos" class="secundario">Desmarcar todos</button>
+            </div>
+            <div id="novos" class="rolagem"></div>
+        </div>
+        <div id="bloco-saem">
+            <p><strong>Saem do app.</strong> Não estão mais na tabela do SPO, então não têm preço novo.</p>
+            <div id="saem" class="rolagem"></div>
+        </div>
     </div>
-    <p class="caixa aviso">Guarde a senha num gerenciador de senhas antes de continuar. Ela não pode ser recuperada:
-        se for perdida, será preciso gerar outra base com senha nova.</p>
 
     <h2>4. Gere o arquivo</h2>
     <button type="button" id="gerar-base" disabled>Gerar e baixar precos.cifrado.js</button>
@@ -82,133 +118,269 @@
 
 <script src="recorte.js"></script>
 <script src="cofre.js"></script>
-<!-- Base publicada hoje, so para avisar se a senha digitada e a mesma. Pode nao existir. -->
+<!-- Base publicada hoje, para comparar com as planilhas. Pode nao existir. -->
 <script src="precos.cifrado.js"></script>
 <script>
     const el = id => document.getElementById(id);
-    const lidos = { servicos: null, materiais: null };
+    const TIPOS = { servicos: 'Serviços', materiais: 'Materiais' };
+    const publicada = window.SABESP_PRECOS;
 
-    async function lerArquivo(tipo, arquivo) {
-        lidos[tipo] = null;
+    const planilhas = { servicos: null, materiais: null };              // { texto } ou { erro }
+    const incluidos = { servicos: new Set(), materiais: new Set() };    // codigos novos marcados
+    let atual = null;       // bases publicadas, depois de abertas com a senha atual
+    let recortes = {};
+    let tentativa = 0;
+
+    const referencia = () => el('referencia').value.trim().toLowerCase();
+    const numero = n => n.toLocaleString('pt-BR');
+
+    function criar(marca, texto = '', classe = '') {
+        const no = document.createElement(marca);
+        no.textContent = texto;
+        no.className = classe;
+        return no;
+    }
+
+    // ─── Entradas ────────────────────────────────────────────────────────────
+
+    async function lerPlanilha(tipo, arquivo) {
+        planilhas[tipo] = null;
         if (arquivo) {
-            lidos[tipo] = /\.xlsx?$/i.test(arquivo.name)
-                ? { itens: [], resumo: {}, avisos: [], erros: [`${arquivo.name} é uma pasta do Excel. Abra no Excel e salve como CSV separado por ponto e vírgula.`] }
-                : SabespRecorte[tipo](SabespRecorte.decodificar(await arquivo.arrayBuffer()));
+            planilhas[tipo] = /\.xlsx?$/i.test(arquivo.name)
+                ? { erro: `${arquivo.name} é uma pasta do Excel. Abra no Excel e salve como CSV separado por ponto e vírgula.` }
+                : { texto: SabespRecorte.decodificar(await arquivo.arrayBuffer()) };
         }
-        if (tipo === 'servicos' && lidos.servicos && !el('referencia').value) {
-            el('referencia').value = SabespRecorte.referenciaDe(lidos.servicos.itens);
+        processar();
+        if (tipo === 'servicos' && recortes.servicos && !el('referencia').value) {
+            el('referencia').value = SabespRecorte.referenciaDe(recortes.servicos.itens);
+            conferir();
         }
+    }
+
+    async function abrirBaseAtual() {
+        const estaTentativa = ++tentativa;
+        const senha = el('senha-atual').value;
+        atual = null;
+        if (senha) {
+            try {
+                const bases = await SabespCofre.abrir(publicada, await SabespCofre.chaveDaSenha(senha));
+                if (estaTentativa !== tentativa) return;
+                atual = bases;
+                informar('situacao-senha', 'certo', `Base atual aberta: ${numero(publicada.servicos)} serviços e ${numero(publicada.materiais)} materiais, referência ${publicada.referencia}.`);
+            } catch {
+                if (estaTentativa !== tentativa) return;
+                informar('situacao-senha', 'erro', 'Esta senha não abre a base que está no app. Confira as letras e os números.');
+            }
+        } else {
+            el('situacao-senha').hidden = true;
+        }
+        processar();
+    }
+
+    // ─── Recorte e conferencia ───────────────────────────────────────────────
+
+    function processar() {
+        recortes = {};
+        for (const tipo of Object.keys(TIPOS)) {
+            const planilha = planilhas[tipo];
+            if (!planilha) continue;
+            const jaNoApp = atual ? new Set(atual[tipo].map(item => SabespRecorte.codigoDe(tipo, item))) : undefined;
+            const recorte = planilha.erro
+                ? { itens: [], resumo: {}, avisos: [], erros: [planilha.erro] }
+                : SabespRecorte[tipo](planilha.texto, jaNoApp);
+            recorte.mudancas = atual && recorte.erros.length === 0 ? SabespRecorte.comparar(tipo, atual[tipo], recorte.itens) : null;
+            recortes[tipo] = recorte;
+        }
+        listarMudancas();
         conferir();
+    }
+
+    // Sem comparacao, entram todos os itens do recorte. Com ela, os novos so entram se marcados.
+    function itensFinais(tipo) {
+        const { itens, mudancas } = recortes[tipo];
+        if (!mudancas) return itens;
+        const recusados = new Set(mudancas.novos.map(novo => novo.cod).filter(cod => !incluidos[tipo].has(cod)));
+        return itens.filter(item => !recusados.has(SabespRecorte.codigoDe(tipo, item)));
+    }
+
+    function listarMudancas() {
+        const comparados = Object.keys(TIPOS).filter(tipo => recortes[tipo]?.mudancas);
+        const preencher = (idBloco, idLista, campo, criarLinha) => {
+            const secoes = comparados.filter(tipo => recortes[tipo].mudancas[campo].length > 0);
+            el(idLista).replaceChildren(...secoes.flatMap(tipo => {
+                const itens = recortes[tipo].mudancas[campo];
+                return [criar('h3', `${TIPOS[tipo]} (${numero(itens.length)})`), ...itens.map(item => criarLinha(tipo, item))];
+            }));
+            el(idBloco).hidden = secoes.length === 0;
+        };
+        preencher('bloco-novos', 'novos', 'novos', (tipo, novo) => {
+            const linha = criar('label');
+            const caixa = criar('input');
+            caixa.type = 'checkbox';
+            caixa.checked = incluidos[tipo].has(novo.cod);
+            caixa.addEventListener('change', () => {
+                incluidos[tipo][caixa.checked ? 'add' : 'delete'](novo.cod);
+                conferir();
+            });
+            const texto = criar('span');
+            texto.append(criar('strong', novo.cod), ` ${novo.desc} (${novo.unid}, R$ ${novo.preco})`);
+            if (novo.substitui) texto.append(criar('br'), criar('small', `Mesma descrição do código ${novo.substitui}, que saiu. O SPO pode só ter trocado o código.`));
+            linha.append(caixa, texto);
+            return linha;
+        });
+        preencher('bloco-saem', 'saem', 'saem', (tipo, item) => {
+            const linha = criar('p');
+            const texto = criar('span');
+            texto.append(criar('strong', item.cod), ` ${item.desc}`);
+            linha.append(texto);
+            return linha;
+        });
+        el('mudancas').hidden = el('bloco-novos').hidden && el('bloco-saem').hidden;
     }
 
     function preencherCaixa(caixa, titulo, itens) {
         caixa.replaceChildren(titulo);
-        const lista = document.createElement('ul');
-        itens.slice(0, 20).forEach(texto => {
-            lista.appendChild(document.createElement('li')).textContent = texto;
-        });
-        if (itens.length > 20) lista.appendChild(document.createElement('li')).textContent = `e mais ${itens.length - 20}`;
+        const lista = criar('ul');
+        lista.append(...itens.slice(0, 20).map(texto => criar('li', texto)));
+        if (itens.length > 20) lista.append(criar('li', `e mais ${itens.length - 20}`));
         caixa.appendChild(lista);
         caixa.hidden = itens.length === 0;
     }
 
-    const referencia = () => el('referencia').value.trim().toLowerCase();
+    function preencherTabela() {
+        const linhas = [
+            ['Códigos lidos', r => r.resumo.lidos],
+            ['Linhas SiiS ou sem código', r => r.resumo.siis],
+            ['Repetidos', r => r.resumo.duplicatas],
+            ['Fora do uso nos laudos', r => r.resumo.foraDoEscopo],
+            ['Classes B, C e D', r => r.resumo.outrasClasses]
+        ];
+        if (atual) linhas.push(
+            ['Já estão no app e continuam', r => r.mudancas.continuam],
+            ['Desses, com preço diferente', r => r.mudancas.precoMudou],
+            ['Novos marcados', (r, tipo) => `${numero(r.mudancas.novos.filter(novo => incluidos[tipo].has(novo.cod)).length)} de ${numero(r.mudancas.novos.length)}`],
+            ['Saem do app', r => r.mudancas.saem.length]
+        );
+        linhas.push(['Ficam na base', (r, tipo) => itensFinais(tipo).length]);
+        el('resumo').querySelector('tbody').replaceChildren(...linhas.map(([rotulo, valorDe], i) => {
+            const tr = criar('tr', '', i === linhas.length - 1 ? 'total' : '');
+            tr.append(criar('td', rotulo), ...Object.keys(TIPOS).map(tipo => {
+                const valor = valorDe(recortes[tipo], tipo);
+                return criar('td', typeof valor === 'number' ? numero(valor) : valor);
+            }));
+            return tr;
+        }));
+    }
 
     function conferir() {
-        const { servicos, materiais } = lidos;
-        const escolhidos = [servicos, materiais].filter(Boolean);
-        const erros = escolhidos.flatMap(r => r.erros);
+        const trocar = !publicada || el('trocar-senha').checked;
+        const lidos = Object.keys(TIPOS).filter(tipo => recortes[tipo]);
+        const erros = lidos.flatMap(tipo => recortes[tipo].erros);
         if (el('referencia').value && !SabespRecorte.referenciaValida(referencia())) {
             erros.push('Referência fora do formato. Use mês com três letras e ano, como set/2026.');
         }
         preencherCaixa(el('erros'), 'Corrija antes de gerar:', erros);
-        preencherCaixa(el('avisos'), 'Confira:', escolhidos.flatMap(r => r.avisos));
+        preencherCaixa(el('avisos'), 'Confira:', lidos.flatMap(tipo => recortes[tipo].avisos));
 
-        const completo = escolhidos.length === 2;
-        el('sem-resumo').hidden = completo;
-        el('resumo').hidden = !completo;
-        if (completo) {
-            const linhas = [['Códigos lidos', 'lidos'], ['Linhas SiiS ou sem código', 'siis'], ['Repetidos', 'duplicatas'],
-                ['Fora do uso nos laudos', 'foraDoEscopo'], ['Classes B, C e D', 'outrasClasses'], ['Entram na base', 'aproveitados']];
-            el('resumo').querySelector('tbody').replaceChildren(...linhas.map(([rotulo, campo]) => {
-                const tr = document.createElement('tr');
-                if (campo === 'aproveitados') tr.className = 'total';
-                [rotulo, servicos.resumo[campo], materiais.resumo[campo]].forEach(valor => {
-                    tr.appendChild(document.createElement('td')).textContent = valor?.toLocaleString('pt-BR') ?? '-';
-                });
-                return tr;
-            }));
-        }
-        el('gerar-base').disabled = !completo || erros.length > 0 || !referencia() || !el('senha').value;
+        el('bloco-senha-nova').hidden = !trocar;
+        const faltam = [];
+        if (lidos.length < 2) faltam.push('escolha as duas planilhas');
+        // So a troca de senha dispensa a atual, e apenas com o campo em branco.
+        if (publicada && !atual && (!trocar || el('senha-atual').value)) faltam.push('digite a senha atual da equipe');
+        const pronto = faltam.length === 0 && lidos.every(tipo => recortes[tipo].erros.length === 0);
+        el('sem-resumo').textContent = `Para ver o que muda, ${faltam.join(' e ')}.`;
+        el('sem-resumo').hidden = faltam.length === 0;
+        el('resumo').hidden = !pronto;
+        if (pronto) preencherTabela();
+
+        el('gerar-base').disabled = !pronto || erros.length > 0 || !referencia() || (trocar && !el('senha-nova').value);
         el('resultado').hidden = true;
     }
 
-    function mostrarSenha(mostrar) {
-        el('mostrar-senha').checked = mostrar;
-        el('senha').type = mostrar ? 'text' : 'password';
+    function informar(id, classe, texto) {
+        el(id).className = `caixa ${classe}`;
+        el(id).textContent = texto;
+        el(id).hidden = false;
     }
 
-    function informar(classe, texto) {
-        el('resultado').className = `caixa ${classe}`;
-        el('resultado').textContent = texto;
-        el('resultado').hidden = false;
-    }
-
-    async function mesmaSenhaDaPublicada(chave) {
-        try {
-            await SabespCofre.abrir(window.SABESP_PRECOS, chave);
-            return true;
-        } catch {
-            return false;
-        }
-    }
+    // ─── Geracao ─────────────────────────────────────────────────────────────
 
     async function gerar() {
-        const senha = el('senha').value;
-        const bases = { servicos: lidos.servicos.itens, materiais: lidos.materiais.itens };
+        const trocar = !publicada || el('trocar-senha').checked;
+        const senha = el(trocar ? 'senha-nova' : 'senha-atual').value;
+        const bases = { servicos: itensFinais('servicos'), materiais: itensFinais('materiais') };
         el('gerar-base').disabled = true;
-        informar('aviso', 'Gerando e conferindo...');
+        informar('resultado', 'aviso', 'Gerando e conferindo...');
         try {
             const cofre = await SabespCofre.cifrar(bases, referencia(), senha);
             const conteudo = `window.SABESP_PRECOS = ${JSON.stringify(cofre)};\n`;
 
             // Abre o que vai ser baixado, e nao o que ficou na memoria.
-            const chave = await SabespCofre.chaveDaSenha(senha);
             const relido = JSON.parse(conteudo.slice(conteudo.indexOf('{'), conteudo.lastIndexOf('}') + 1));
-            if (JSON.stringify(await SabespCofre.abrir(relido, chave)) !== JSON.stringify(bases)) throw new Error('conferencia');
+            const conferido = await SabespCofre.abrir(relido, await SabespCofre.chaveDaSenha(senha));
+            if (JSON.stringify(conferido) !== JSON.stringify(bases)) throw new Error('conferencia');
 
-            let sobreSenha = '';
-            if (window.SABESP_PRECOS) {
-                sobreSenha = await mesmaSenhaDaPublicada(chave)
-                    ? ' A senha é a mesma da base publicada: ninguém vai precisar digitar de novo.'
-                    : ' ATENÇÃO: a senha é diferente da usada na base publicada. Todos terão de digitar a nova. Se não era essa a intenção, corrija a senha e gere outra vez.';
-            }
-
-            const link = document.createElement('a');
+            const link = criar('a');
             link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/javascript' }));
             link.download = 'precos.cifrado.js';
             link.click();
-            informar(sobreSenha.includes('ATENÇÃO') ? 'aviso' : 'certo',
-                `Arquivo gerado e conferido: ${cofre.servicos.toLocaleString('pt-BR')} serviços e ${cofre.materiais.toLocaleString('pt-BR')} materiais, referência ${cofre.referencia}.${sobreSenha}`);
+            const sobreSenha = !publicada ? '' : trocar
+                ? ' A senha mudou: avise a equipe, porque todos terão de digitar a nova.'
+                : ' A senha é a mesma: ninguém vai precisar digitar de novo.';
+            informar('resultado', trocar && publicada ? 'aviso' : 'certo',
+                `Arquivo gerado e conferido: ${numero(cofre.servicos)} serviços e ${numero(cofre.materiais)} materiais, referência ${cofre.referencia}.${sobreSenha}`);
         } catch (e) {
-            informar('erro', e.message === 'senha-curta'
+            informar('resultado', 'erro', e.message === 'senha-curta'
                 ? `A senha precisa ter pelo menos ${SabespCofre.MIN_SENHA} letras e números.`
                 : 'Não foi possível gerar o arquivo. Use o Chrome ou o Edge atualizado e tente de novo.');
         }
         el('gerar-base').disabled = false;
     }
 
-    el('arquivo-servicos').addEventListener('change', e => lerArquivo('servicos', e.target.files[0]));
-    el('arquivo-materiais').addEventListener('change', e => lerArquivo('materiais', e.target.files[0]));
+    // ─── Eventos ─────────────────────────────────────────────────────────────
+
+    function marcarNovos(marcar) {
+        for (const tipo of Object.keys(TIPOS)) {
+            incluidos[tipo] = new Set(marcar ? recortes[tipo]?.mudancas?.novos.map(novo => novo.cod) : []);
+        }
+        listarMudancas();
+        conferir();
+    }
+
+    function mostrarSenha(caixa) {
+        el(caixa.dataset.campo).type = caixa.checked ? 'text' : 'password';
+    }
+
+    let espera;
+    el('senha-atual').addEventListener('input', () => {
+        // Espera a digitacao parar: cada tentativa de abrir custa processamento.
+        clearTimeout(espera);
+        tentativa++;
+        atual = null;
+        el('situacao-senha').hidden = true;
+        processar();
+        espera = setTimeout(abrirBaseAtual, 500);
+    });
+    el('arquivo-servicos').addEventListener('change', e => lerPlanilha('servicos', e.target.files[0]));
+    el('arquivo-materiais').addEventListener('change', e => lerPlanilha('materiais', e.target.files[0]));
     el('referencia').addEventListener('input', conferir);
-    el('senha').addEventListener('input', conferir);
-    el('mostrar-senha').addEventListener('change', e => mostrarSenha(e.target.checked));
+    el('senha-nova').addEventListener('input', conferir);
+    el('trocar-senha').addEventListener('change', conferir);
+    el('marcar-todos').addEventListener('click', () => marcarNovos(true));
+    el('desmarcar-todos').addEventListener('click', () => marcarNovos(false));
+    el('gerar-base').addEventListener('click', gerar);
+    document.querySelectorAll('.mostrar-senha').forEach(caixa => caixa.addEventListener('change', () => mostrarSenha(caixa)));
     el('gerar-senha').addEventListener('click', () => {
-        el('senha').value = SabespCofre.gerarSenha();
-        mostrarSenha(true);
+        const caixa = document.querySelector('.mostrar-senha[data-campo="senha-nova"]');
+        el('senha-nova').value = SabespCofre.gerarSenha();
+        caixa.checked = true;
+        mostrarSenha(caixa);
         conferir();
     });
-    el('gerar-base').addEventListener('click', gerar);
+
+    el('bloco-senha-atual').hidden = !publicada;
+    el('sem-senha-atual').hidden = !publicada;
+    conferir();
 </script>
 </body>
 </html>
