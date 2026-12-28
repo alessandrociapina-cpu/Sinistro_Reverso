@@ -15,6 +15,35 @@
         }
     }
 
+    // Na tela do SPO a descricao e o texto SiiS sao duas linhas da mesma celula.
+    // Colada no Excel como texto, a tabela se parte ali: data, unidade e preco
+    // caem na linha de baixo, com o SiiS na primeira coluna.
+    //   100;DESCRICAO;;;            100;DESCRICAO;jan/30;M;9,99
+    //   SiiS: ABREV;jan/30;M;9,99   ;SiiS: ABREV
+    // Quem cola varias telas em sequencia tambem repete o cabecalho no meio.
+    function juntarLinhasPartidas(linhas, cabecalho) {
+        const colunaDescricao = cabecalho.findIndex(h => h.toLowerCase() === 'descrição');
+        const ehCabecalho = l => cabecalho.every((h, i) => (l[i] ?? '').trim() === h);
+        const juntas = [];
+        let anterior = null;
+        for (const linha of linhas) {
+            if (ehCabecalho(linha)) continue;
+            if (!/^\s*siis\b/i.test(linha[0])) {
+                anterior = [...linha];
+                juntas.push(anterior);
+                continue;
+            }
+            const resto = linha.slice(1);
+            resto.forEach((valor, i) => {
+                const coluna = colunaDescricao + 1 + i;
+                if (anterior && !anterior[coluna]?.trim()) anterior[coluna] = valor;
+            });
+            juntas.push(['', linha[0]]);
+            anterior = null;
+        }
+        return juntas;
+    }
+
     function lerCsv(texto) {
         const linhas = [];
         let campo = '', registro = [], dentroDeAspas = false;
@@ -31,8 +60,7 @@
         }
         if (campo || registro.length) { registro.push(campo); linhas.push(registro); }
         const cabecalho = (linhas.shift() || []).map(h => h.trim());
-        return linhas
-            .filter(l => l.some(v => v.trim() !== ''))
+        return juntarLinhasPartidas(linhas.filter(l => l.some(v => v.trim() !== '')), cabecalho)
             .map(l => Object.fromEntries(cabecalho.map((h, i) => [h, (l[i] ?? '').trim()])));
     }
 

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { expect, test } from '@playwright/test';
 import '../recorte.js';
 import { OUTRA_SENHA, RAIZ, SENHA, baseCifrada, digitarSenha, usarBase } from './apoio.mjs';
-import { CSV_MATERIAIS, CSV_SERVICOS } from './dados-ficticios.mjs';
+import { CSV_MATERIAIS, CSV_SERVICOS, CSV_SERVICOS_PARTIDO } from './dados-ficticios.mjs';
 
 const { SabespRecorte } = globalThis;
 const esperado = JSON.parse(fs.readFileSync(path.join(RAIZ, 'tests/recorte-esperado.json'), 'utf8'));
@@ -30,6 +30,22 @@ test('o recorte da o mesmo resultado que o script antigo', () => {
   expect([...servicos.erros, ...materiais.erros]).toEqual([]);
   expect(servicos.resumo).toEqual({ lidos: 12, siis: 2, duplicatas: 1, foraDoEscopo: 2, outrasClasses: 3, aproveitados: 6 });
   expect(materiais.avisos).toEqual(['Código HM90004 aparece mais de uma vez com dados diferentes. Ficou o primeiro.']);
+});
+
+test('junta os servicos que o Excel partiu em duas linhas', () => {
+  const partido = SabespRecorte.servicos(CSV_SERVICOS_PARTIDO);
+  expect(partido.erros).toEqual([]);
+  expect(partido.avisos).toEqual([]);
+  expect(partido.itens).toEqual(esperado.servicos);
+  expect(partido.resumo).toEqual({ lidos: 8, siis: 8, duplicatas: 1, foraDoEscopo: 0, outrasClasses: 1, aproveitados: 6 });
+  expect(SabespRecorte.referenciaDe(partido.itens)).toBe('jan/2030');
+});
+
+test('servico partido sem a segunda linha e acusado, sem pegar o preco do vizinho', () => {
+  const linhas = CSV_SERVICOS_PARTIDO.split('\r\n');
+  const { erros, itens } = SabespRecorte.servicos([linhas[0], linhas[1], ...linhas.slice(7, 9)].join('\n'));
+  expect(erros).toEqual(['Código 900000001: sem unidade.', 'Código 900000001: preço vazio ou zerado.']);
+  expect(itens.at(-1)).toMatchObject({ 'ITEM': 900000007, 'UNID': 'M3', 'PREÇO': '44,00' });
 });
 
 test('o recorte recusa planilha com preco invalido, zerado ou sem unidade', () => {

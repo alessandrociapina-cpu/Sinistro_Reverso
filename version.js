@@ -1,7 +1,12 @@
 window.SABESP_APP_INFO = Object.freeze({
-  version: '7.1.0',
-  displayVersion: 'v7.1',
+  version: '7.1.1',
+  displayVersion: 'v7.1.1',
   releaseNotes: [
+    {
+      version: '7.1.1',
+      displayVersion: 'v7.1.1',
+      summary: 'Pagina de atualizar a base: le a planilha de servicos em que cada item ficou partido em duas linhas ao ser colado no Excel como texto, e ignora cabecalho repetido no meio da tabela.'
+    },
     {
       version: '7.1.0',
       displayVersion: 'v7.1',

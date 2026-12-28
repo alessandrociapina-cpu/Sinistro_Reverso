@@ -22,6 +22,30 @@ export const CSV_SERVICOS = [
   ''
 ].join('\r\n');
 
+// A mesma tabela colada da tela do SPO no Excel como texto, em duas telas: cada
+// servico ocupa duas linhas e o cabecalho aparece de novo no meio.
+export const CSV_SERVICOS_PARTIDO = [
+  'Núm. do Preço;Descrição;Data i0;Unid. Med.;Preço;Esp. Tec.;Reg.',
+  '900000001;REPARO DE REDE DE ÁGUA FICTÍCIO DN 50 (A);;;;;',
+  'SiiS: REP.REDE AG. FICTICIO(A);jan/30;M;11,1;;regulamentação;',
+  '900000002;REPARO DE REDE DE ÁGUA FICTÍCIO DN 50 (B);;;;;',
+  'SiiS: REP.REDE AG. FICTICIO(B);jan/30;M;10;;regulamentação;',
+  '900000005;SONDAGEM EM LEITO (VALA SECA) C/ LPB DO LEITO (A) - ÁGUA FICTÍCIA;;;;;',
+  'SiiS: SOND.LEITO;jan/30;un;33,33;NT-0;regulamentação;',
+  '900000007;ATERRO DE VALA FICTÍCIO;;;;;',
+  'SiiS: ATERRO FICT.;jan/30;M3;44;;regulamentação;',
+  'Núm. do Preço;Descrição;Data i0;Unid. Med.;Preço;Esp. Tec.;Reg.',
+  '900000007;ATERRO DE VALA FICTÍCIO;;;;;',
+  'SiiS: ATERRO FICT.;jan/30;M3;44;;regulamentação;',
+  '900000008;"ASSENTAMENTO DE TUBO 1.1/2"" ; ESGOTO FICTÍCIO";;;;;',
+  'SiiS: ASS.TUBO;jan/30;M;1.234,5;;regulamentação;',
+  '900000010;ESCAVAÇÃO DE VALA FICTÍCIA;;;;;',
+  'SiiS: ESCAV.;jan/30;M3;2.345.678,9;;regulamentação;',
+  '900000011;LASTRO DE BRITA FICTÍCIO (A);;;;;',
+  'SiiS: LASTRO;jan/30;M3;66,06;;regulamentação;',
+  ''
+].join('\r\n');
+
 export const CSV_MATERIAIS = [
   'Código;Descrição;Unid. Med. ;Preço',
   'MO90001;*AJUDANTE FICTÍCIO;H;1,23',
